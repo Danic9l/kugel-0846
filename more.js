@@ -1099,8 +1099,8 @@ function renderCard() {
   }
 
   view.innerHTML = `
-    <h1 class="title">Papas Karte</h1>
-    <p class="body">Papa hat noch eine Karte in die Kugel gelegt. Den Code dafür hat er.</p>
+    <h1 class="title">Eine Karte für dich</h1>
+    <p class="body">Papa und ich haben noch eine Karte in die Kugel gelegt. Den Code dafür hat Papa.</p>
     <form id="cardForm">
       <input class="field" id="code" inputmode="numeric" autocomplete="off" aria-label="Code" placeholder="Code">
       <p class="status status--short" id="status" role="status"></p>
@@ -1111,7 +1111,8 @@ function renderCard() {
   document.getElementById('back').addEventListener('click', () => show('globe'));
   document.getElementById('cardForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = document.getElementById('code').value.trim();
+    // The code is four digits; a colon or a missing leading zero is forgiven.
+    const code = document.getElementById('code').value.replace(/\D/g, '').padStart(4, '0');
     if (unseal('card', code)) {
       state.card = code;
       show('card');

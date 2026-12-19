@@ -649,7 +649,7 @@ function renderGlobe() {
   while (state.solved[next]) next++;
   const action =
     next > CHAPTER_COUNT
-      ? '<button class="link" type="button" id="toCard">Papa hat noch eine Karte</button>'
+      ? '<button class="link" type="button" id="toCard">Papa und ich haben noch eine Karte</button>'
       : isLive(next)
         ? `<button class="btn" type="button" id="open">${ORDINALS[next - 1]} Kapitel aufschlagen</button>`
         : '<p class="globe-note__hint">Das nächste Kapitel liegt noch unter dem Schnee.</p>';
