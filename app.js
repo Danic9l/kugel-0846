@@ -599,8 +599,8 @@ function startMusic() {
   gain.gain.value = 0;
   gain.connect(ctx.destination);
   music = { ctx, gain };
-  // On an iPhone: stay quiet while the phone is set to silent, and let her own music play on.
-  if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+  // On an iPhone: play even while the phone is set to silent. The button in the corner is the mute.
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
   renderTune(ctx).then(
     (buffer) => {
       const source = ctx.createBufferSource();
