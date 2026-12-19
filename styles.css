@@ -1,0 +1,1226 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('fonts/CormorantGaramond_400Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('fonts/DMSans_400Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  src: url('fonts/Caveat_400Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --night: #061722;
+  --frost: #c5d5de;
+  --snow: #fff5e3;
+  --candle: #edc58e;
+  --ink: #2b2320;
+
+  --text: rgba(255, 245, 227, 0.95);
+  --text-2: rgba(197, 213, 222, 0.82);
+  --text-3: rgba(197, 213, 222, 0.48);
+
+  --glass: rgba(197, 213, 222, 0.08);
+  --glass-strong: rgba(197, 213, 222, 0.18);
+  --hairline: rgba(197, 213, 222, 0.2);
+
+  --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --hand: 'Caveat', 'Bradley Hand', cursive;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+html {
+  background: var(--night);
+  /* The fonts come in one weight each; never fake a bold. */
+  font-synthesis: none;
+}
+
+body {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.47;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+::selection {
+  background: rgba(237, 197, 142, 0.4);
+  color: var(--snow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 3px;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- winter night behind the glass ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  /* The scrim keeps text readable on the photo and darkens towards the controls. */
+  background:
+    linear-gradient(180deg, rgba(6, 23, 34, 0.4) 0%, rgba(6, 23, 34, 0.68) 46%, rgba(6, 23, 34, 0.92) 100%),
+    url('img/nacht.webp') 12% 50% / cover no-repeat,
+    var(--night);
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.glass {
+  border: 1px solid var(--hairline);
+  border-radius: 28px;
+  background: rgba(10, 34, 48, 0.5);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 227, 0.12),
+    0 26px 50px -26px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- frame ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  max-width: 460px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 6px;
+}
+
+.bar__title {
+  color: var(--text-2);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 2px 22px;
+  scroll-padding-bottom: 16px;
+  scrollbar-width: none;
+}
+
+.view::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- chapter bar ---------- */
+
+.tabs {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.tabs button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: 400 17px/1 var(--sans);
+  cursor: pointer;
+  transition: background 0.25s var(--ease);
+}
+
+.tabs button.is-off {
+  color: var(--text-3);
+}
+
+.tabs button.is-solved::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--candle);
+}
+
+.tabs button[aria-current='true'] {
+  background: var(--glass-strong);
+  color: var(--snow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.tabs svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* ---------- type and controls ---------- */
+
+.title {
+  font: 400 42px/1.04 var(--serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.body {
+  margin-top: 12px;
+  color: var(--text-2);
+}
+
+.status {
+  min-height: 3em;
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 18px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--candle);
+  color: var(--night);
+  font: 400 17px var(--sans);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 16px 28px -16px rgba(237, 197, 142, 0.6);
+  transition:
+    transform 0.2s var(--ease),
+    opacity 0.2s var(--ease);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  background: var(--glass);
+  color: var(--text-3);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: default;
+}
+
+.link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--frost);
+  font: 15px var(--sans);
+  cursor: pointer;
+}
+
+.seg {
+  display: flex;
+  gap: 2px;
+  margin-top: 16px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.seg button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: 400 15px var(--sans);
+  cursor: pointer;
+  transition: background 0.25s var(--ease);
+}
+
+.seg button[aria-selected='true'] {
+  background: var(--glass-strong);
+  color: var(--snow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.seg button:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+/* ---------- letters ---------- */
+
+.letter {
+  display: grid;
+  gap: 16px;
+  padding: 26px 20px 24px;
+  font-size: 18px;
+}
+
+.letter > * {
+  animation: arrive 0.9s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 0.42s + 0.15s);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+}
+
+.sign {
+  color: var(--candle);
+  font: 400 28px/1 var(--hand);
+}
+
+.verse {
+  font-family: var(--serif);
+  font-size: 1.22em;
+  line-height: 1.3;
+}
+
+.verse span {
+  display: block;
+}
+
+.verse + .verse {
+  margin-top: 0.7em;
+}
+
+/* Left-aligned verses: a line that wraps continues indented. */
+.letter .verse span,
+.riddle .verse span,
+.recap .verse span {
+  padding-left: 1em;
+  text-indent: -1em;
+}
+
+.letter .verse {
+  /* The longest line of any reveal has to fit on one line on a 393 px wide phone. */
+  font-size: 19px;
+}
+
+.riddle {
+  margin-top: 12px;
+}
+
+/* ---------- the snow globe ---------- */
+
+.globe {
+  position: relative;
+  /* The box is the photo cropped to glass and base: 10% to 90% across, 2% to 99% down.
+     The height cap keeps globe and controls on one screen in Safari on an iPhone 14 Pro. */
+  width: min(100%, 324px, 44.5dvh);
+  aspect-ratio: 80 / 97;
+  margin: 14px auto 6px;
+  container-type: inline-size;
+}
+
+/* Leaves room for the note, the button and the letter link on the first screen. */
+.globe--home {
+  width: min(100%, 324px, 40dvh);
+  margin-top: 4px;
+}
+
+.globe::after {
+  content: '';
+  position: absolute;
+  right: 6%;
+  bottom: -1.5%;
+  left: 6%;
+  z-index: -1;
+  height: 8%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  filter: blur(14px);
+}
+
+.globe__photo {
+  position: absolute;
+  top: -2.062%;
+  left: -12.5%;
+  width: 125%;
+  aspect-ratio: 1;
+  background: url('img/kugel.webp') center / 100% 100% no-repeat;
+  -webkit-mask: url('img/kugel-maske.svg') center / 100% 100% no-repeat;
+  mask: url('img/kugel-maske.svg') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The inside of the glass: centre 49.8% / 41.6% of the photo, radius 37.6%. */
+.globe__sphere {
+  position: absolute;
+  top: 2.062%;
+  left: 2.75%;
+  width: 94%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  /* The glass ends where it sinks into the wooden base. */
+  clip-path: ellipse(80% 49.7% at 50% 43%);
+  transform: translateZ(0);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.globe__sphere[role='button'] {
+  cursor: pointer;
+}
+
+.globe__sphere.is-draggable {
+  touch-action: none;
+}
+
+.globe__snow,
+.globe__fog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.globe__snow {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.globe__fog {
+  z-index: 4;
+  touch-action: none;
+  transition: opacity 0.6s var(--ease);
+}
+
+.globe__fog.is-clear {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The reflections of the photographed glass, laid back over whatever is inside. */
+.globe__shine {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: url('img/kugel.webp') 49.18% 16.13% / 132.98% 132.98% no-repeat;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(#000 52%, transparent 66%);
+  mask-image: linear-gradient(#000 52%, transparent 66%);
+  pointer-events: none;
+}
+
+/* The brass plate on the base. */
+.globe__base {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 77.9%;
+  left: 31.5%;
+  width: 37.25%;
+  height: 10.7%;
+  color: #4b3413;
+  font: 400 5.2cqw/1 var(--sans);
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 0 rgba(255, 236, 190, 0.45);
+  pointer-events: none;
+}
+
+.globe__cabin {
+  position: absolute;
+  bottom: 19.5%;
+  left: 14%;
+  width: 72%;
+  pointer-events: none;
+}
+
+/* Things that stand in the snow once a chapter is solved. */
+.piece {
+  position: absolute;
+  bottom: 23%;
+  z-index: 1;
+  translate: -50% 0;
+}
+
+.piece--img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.piece--img span {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  color: #f4f1e8;
+  font-family: var(--sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.piece.is-fresh {
+  animation: rise 1.3s var(--ease) 1.8s backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: -50% 45%;
+  }
+}
+
+.piece--sheet {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: 17cqw;
+  aspect-ratio: 628 / 765;
+  background: url('img/blatt.webp') 50% 50% / 163% 134% no-repeat;
+  color: var(--ink);
+  filter: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.6));
+  rotate: -5deg;
+}
+
+.piece--sheet small {
+  font: 400 2cqw/1 var(--sans);
+}
+
+.piece--sheet small:first-child {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 21%;
+  color: var(--snow);
+}
+
+.piece--sheet b {
+  margin: 12% 0 6%;
+  font: 400 7.6cqw/1 var(--sans);
+}
+
+.glassnote {
+  display: grid;
+  place-content: start center;
+  justify-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 27% 2% 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Written on the cold glass with a finger. */
+.glassnote .verse {
+  color: var(--snow);
+  font: 400 6.3cqw/1.14 var(--hand);
+  text-shadow: 0 1px 8px rgba(6, 23, 34, 0.95);
+}
+
+.globe-note {
+  min-height: 3.2em;
+  margin-top: 16px;
+  color: var(--text-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.globe-note .verse {
+  color: var(--text);
+}
+
+.globe-note__hint {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+.stage-hint {
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* How-to lines wait: they fade in only if nothing has happened for a while. */
+.is-late {
+  animation: late 0.8s var(--ease) 6s backwards;
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Room for two lines, so a changing hint does not move the controls below it. */
+.stage-hint--two {
+  min-height: 2.9em;
+}
+
+/* ---------- chapter 1: found verses ---------- */
+
+.slots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.slots__label {
+  margin-right: auto;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 36px;
+  padding: 0;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--snow);
+  font: 400 14px var(--sans);
+}
+
+.slot.is-found {
+  border: 1px solid var(--hairline);
+  background: var(--glass-strong);
+  cursor: pointer;
+  animation: pop 0.5s var(--ease);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.next {
+  margin-top: 8px;
+}
+
+/* ---------- chapter 1: tear-off calendar ---------- */
+
+.tear {
+  position: absolute;
+  bottom: 20%;
+  left: 50%;
+  z-index: 3;
+  width: 47%;
+  aspect-ratio: 678 / 817;
+  translate: -50% 0;
+  /* The calendar photo, cropped to the calendar itself. */
+  background: url('img/kalender.webp') 49.7% 99% / 151% 125.3% no-repeat;
+}
+
+/* The top sheet: the red strip and the paper below it. */
+.tear__sheet {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  position: absolute;
+  top: 13.1%;
+  left: 8.26%;
+  width: 83.5%;
+  height: 76.9%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tear__sheet small {
+  color: #5d4f44;
+  font: 400 4.6cqw/1 var(--sans);
+}
+
+.tear__sheet small:first-child {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 15.3%;
+  color: var(--snow);
+  letter-spacing: 0.06em;
+}
+
+.tear__sheet b {
+  margin: 11% 0 5%;
+  font: 400 17cqw/1 var(--sans);
+  letter-spacing: -0.03em;
+}
+
+.tear__sheet.is-torn {
+  background: url('img/blatt.webp') 50% 50% / 163% 134% no-repeat;
+  transform-origin: 50% 0;
+  pointer-events: none;
+  animation: tear 0.55s var(--ease) forwards;
+}
+
+@keyframes tear {
+  to {
+    transform: translate(40%, -75%) rotate(20deg);
+    opacity: 0;
+  }
+}
+
+.tear.is-wrong {
+  animation: shake 0.45s var(--ease);
+}
+
+.recap {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.recap .verse + .verse {
+  margin-top: 10px;
+}
+
+/* ---------- chapter 2: in the dark ---------- */
+
+.globe__dark {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The one line in the dark that says where to start. */
+.globe__ask {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  color: var(--text-2);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.globe__ask--top {
+  align-items: start;
+  padding-top: 24%;
+}
+
+.globe__ask[hidden] {
+  display: none;
+}
+
+.found-note {
+  min-height: 3.2em;
+  margin-top: 14px;
+  text-align: center;
+}
+
+.answer {
+  margin-top: 12px;
+}
+
+.answer__label {
+  display: block;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.answer__row {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.answer__row .field,
+.answer .answer__row .btn {
+  margin-top: 0;
+}
+
+.field.field--word {
+  padding: 0 16px;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  text-align: left;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+.status--short {
+  min-height: 1.5em;
+  margin-top: 10px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chip-btn {
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--snow);
+  font: 400 15px var(--sans);
+  cursor: pointer;
+}
+
+/* ---------- scenes inside the globe (chapters 3 to 6) ---------- */
+
+.globe__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+/* Chapter 2: the middle of the night photograph, where the four things are. */
+.globe__scene--night {
+  background: #02060a url('img/k2.avif') 51% 52% / 192.3% no-repeat;
+}
+
+.clock {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 12px 18px 12px;
+  border-radius: 24px;
+}
+
+.clock__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.clock__time {
+  font: 400 30px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock__time small {
+  margin-left: 6px;
+  color: var(--text-2);
+  font: 400 15px var(--sans);
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: var(--snow);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  -webkit-appearance: none;
+}
+
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--snow);
+}
+
+/* chapter 3 */
+
+.bag img {
+  position: absolute;
+  top: -5%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The open bag is wiped in over the closed one, from the left, as far as the zipper is drawn. */
+.bag #bagOpen {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--zip, 0%) - 5%), transparent var(--zip, 0%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--zip, 0%) - 5%), transparent var(--zip, 0%));
+}
+
+.bag .bag__thing {
+  top: 0;
+  left: 27%;
+  width: 46%;
+  height: 46%;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+
+.bag .bag__thing.is-settling {
+  transition:
+    transform 0.34s var(--ease),
+    clip-path 0.34s var(--ease);
+}
+
+/* Room for the caption and two lines, so the controls below never move. */
+.found-note--cap {
+  min-height: 4.8em;
+}
+
+.found-note__what {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.unpacked {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  margin-top: 10px;
+}
+
+.unpacked button {
+  display: grid;
+  grid-template-columns: 30px auto;
+  align-items: center;
+  gap: 2px;
+  height: 50px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--glass);
+  color: var(--snow);
+  font: 400 16px/1 var(--sans);
+  cursor: pointer;
+  animation: pop 0.5s var(--ease);
+}
+
+.unpacked img,
+.unpacked__bag {
+  width: 30px;
+  height: 30px;
+}
+
+.unpacked__bag {
+  background: url('img/k3-b.avif') 50% 92% / 140% no-repeat;
+}
+
+.unpacked button.is-shown {
+  background: var(--glass-strong);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.answer__pair {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.answer__pair .field {
+  margin-top: 0;
+}
+
+.answer__cap {
+  display: block;
+  margin: 0 0 6px 4px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.answer .btn {
+  margin-top: 12px;
+}
+
+/* chapter 4 */
+
+.globe__sky {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+#scope .chip-btn {
+  flex: none;
+}
+
+#seen .found-note {
+  margin-top: 16px;
+}
+
+/* chapter 5 */
+
+/* Same height on her phone and on Papa's, so the two halves start level. */
+.half-intro {
+  min-height: 112px;
+}
+
+.half {
+  margin: 14px -2px 0;
+  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.45));
+}
+
+.half__paper {
+  padding: 16px 20px;
+  /* One sheet across both phones: each half shows its side of the photograph. */
+  background: #f3ead8 url('img/k5.avif') 0 50% / 200% auto;
+  color: var(--ink);
+  font: 400 25px/32px var(--hand);
+  white-space: nowrap;
+}
+
+.half--left .half__paper {
+  padding-right: 26px;
+  border-radius: 4px 0 0 4px;
+  text-align: right;
+}
+
+.half--right .half__paper {
+  padding-left: 26px;
+  border-radius: 0 4px 4px 0;
+  background-position: 100% 50%;
+}
+
+.half__paper p + p {
+  margin-top: 10px;
+}
+
+.half__paper span {
+  display: block;
+}
+
+/* chapter 6 */
+
+/* The blank number plate; the number she sets stands on it. */
+.plate {
+  position: relative;
+  width: 172px;
+  margin: 2px auto -6px;
+}
+
+.plate img {
+  display: block;
+  width: 100%;
+}
+
+.plate__no {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  translate: -50% -50%;
+  color: #f4f1e8;
+  font: 400 46px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The glow in the glass: cold blue far away, warm close by. */
+.warmth {
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(var(--glow, 92, 150, 214), var(--strength, 0.3)), transparent 62%),
+    radial-gradient(circle at 50% 78%, rgba(var(--glow, 92, 150, 214), calc(var(--strength, 0.3) * 0.7)), transparent 58%);
+  transition: opacity 1.2s var(--ease);
+}
+
+.warmth.is-on {
+  opacity: 1;
+}
+
+/* What she does and what the globe says share one place above the glass. */
+.walk {
+  min-height: 74px;
+  margin-top: 14px;
+  scroll-margin-top: 6px;
+}
+
+.walk .btn {
+  margin-top: 0;
+}
+
+.walk .stage-hint + .btn {
+  margin-top: 10px;
+}
+
+.warm-word {
+  min-height: 1.2em;
+  color: var(--snow);
+  font: 400 34px/1.2 var(--serif);
+  text-align: center;
+}
+
+/* Room for "warmer" or "colder", so the buttons below do not jump. */
+.warm-word + .stage-hint {
+  min-height: 1.5em;
+  margin-top: 2px;
+}
+
+#entry .body {
+  margin-bottom: 10px;
+}
+
+.digits {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+#entry .status--short {
+  margin-top: 6px;
+}
+
+#entry .btn {
+  margin-top: 8px;
+}
+
+.digit {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.digit button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--frost);
+  font: 400 26px/1 var(--sans);
+  cursor: pointer;
+}
+
+/* the card */
+
+.field {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: var(--glass);
+  color: var(--snow);
+  font: 400 21px var(--sans);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.field::placeholder {
+  color: var(--text-3);
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter > *,
+  .slot.is-found,
+  .piece.is-fresh,
+  .cal__svg .arc.is-new {
+    animation: none;
+  }
+}

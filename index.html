@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#061722" />
+    <title>Noels Schneekugel</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a2322'/%3E%3Crect x='10' y='22' width='12' height='5' rx='2' fill='%23bfe1f1'/%3E%3Ccircle cx='16' cy='14' r='9' fill='%23173f55' stroke='%23f3f8f7' stroke-width='1.5'/%3E%3Ccircle cx='13' cy='11' r='1.4' fill='%23f3f8f7'/%3E%3Ccircle cx='19' cy='15' r='1.1' fill='%23f3f8f7'/%3E%3C/svg%3E"
+    />
+    <link rel="preload" href="fonts/CormorantGaramond_400Regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="fonts/DMSans_400Regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="stylesheet" href="styles.css?v=63" />
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+    <div class="app">
+      <header class="bar">
+        <span class="bar__title" id="barTitle">Noels Schneekugel</span>
+      </header>
+      <main class="view" id="view" aria-live="polite"></main>
+      <nav class="tabs glass" id="tabs" aria-label="Kapitel" hidden></nav>
+    </div>
+
+    <script src="sealed.js?v=63"></script>
+    <script src="app.js?v=63"></script>
+    <script src="more.js?v=63"></script>
+  </body>
+</html>
