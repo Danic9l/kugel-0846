@@ -808,7 +808,7 @@ function renderChapter5() {
 // Papa opens the same address with "#papa" on his own phone.
 function renderPapa() {
   tabs.hidden = true;
-  barTitle.textContent = 'Papas Hälfte';
+  setBarTitle('Papas Hälfte');
   view.innerHTML = `
     <div class="half-intro">
       <h1 class="title">Deine Hälfte</h1>

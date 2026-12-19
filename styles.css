@@ -140,8 +140,49 @@ p {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
+  z-index: 3;
   min-height: 32px;
   padding: 0 6px;
+}
+
+/* No title, no bar: the sound button floats in the top right corner of the page instead. */
+.bar.is-bare {
+  min-height: 0;
+  height: 0;
+}
+
+.sound {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -4px -4px -4px auto;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bar.is-bare .sound {
+  position: absolute;
+  top: 16px;
+  right: 2px;
+  margin: 0;
+}
+
+.sound svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sound[aria-pressed='true'] .sound__on,
+.sound[aria-pressed='false'] .sound__off {
+  display: none;
 }
 
 .bar__title {
