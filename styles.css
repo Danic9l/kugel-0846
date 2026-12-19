@@ -427,6 +427,15 @@ p {
   -webkit-user-select: none;
 }
 
+/* Every layer that fills the glass is cut to the glass itself as well. On an iPhone a canvas is
+   drawn on its own layer, and the round clip of the sphere above does not always reach it. */
+.globe__sphere canvas,
+.globe__scene,
+.globe__shine {
+  border-radius: 50%;
+  clip-path: ellipse(80% 49.7% at 50% 43%);
+}
+
 .globe__sphere[role='button'] {
   cursor: pointer;
 }

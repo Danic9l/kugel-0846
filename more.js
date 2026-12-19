@@ -537,6 +537,7 @@ function renderChapter4() {
     ctx.moveTo(size / 2, 0.69 * size);
     ctx.lineTo(size / 2, 0.76 * size);
     ctx.stroke();
+    cutToGlass(ctx);
   }
 
   function frame(now) {

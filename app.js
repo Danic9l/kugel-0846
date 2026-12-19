@@ -230,6 +230,25 @@ function globeShell(inner, { ground = true, label = '' } = {}) {
     </div>`;
 }
 
+// Erases whatever a square canvas shows outside the glass. On an iPhone a canvas is not reliably
+// clipped by the round element around it, so every canvas in the globe cuts itself.
+function cutToGlass(ctx) {
+  const size = ctx.canvas.width;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+  ctx.fill();
+  // Where the glass sinks into the wooden base; the same ellipse as the clip-path of the sphere.
+  ctx.beginPath();
+  ctx.ellipse(size * 0.5, size * 0.43, size * 0.8, size * 0.497, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 // Snow inside the globe, in unit-circle coordinates (y points down).
 // Most flakes rest on the mound until the globe is shaken.
 function startGlobeSnow(canvas) {
@@ -243,8 +262,9 @@ function startGlobeSnow(canvas) {
   // Where the photographed snow begins; flakes that reach it come to rest.
   const ground = (x) => 0.5 - 0.05 * Math.cos((x * Math.PI) / 2);
   const topOf = (x) => -Math.sqrt(Math.max(0, 0.9 - x * x));
+  const WALL = 0.93;
 
-  const flakes = Array.from({ length: 120 }, () => {
+  const flakes = Array.from({ length: 150 }, () => {
     const x = (Math.random() * 2 - 1) * 0.9;
     const drifter = Math.random() < 0.18;
     return {
@@ -260,6 +280,16 @@ function startGlobeSnow(canvas) {
     };
   });
 
+  // A shake throws a flake in any direction; one lying on the snow can only go up.
+  function launch(f, amount) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (0.7 + Math.random() * 1.5) * amount;
+    f.vx = Math.cos(angle) * speed;
+    f.vy = Math.sin(angle) * speed;
+    if (f.rest) f.vy = -Math.abs(f.vy) - 0.5 * amount;
+    f.rest = false;
+  }
+
   let energy = 0;
   let last = performance.now();
   let raf = 0;
@@ -267,7 +297,9 @@ function startGlobeSnow(canvas) {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    energy *= Math.exp(-dt * 0.9);
+    energy *= Math.exp(-dt * 0.6);
+    const stir = Math.min(1, energy);
+    const t = now / 1000;
 
     ctx.clearRect(-1, -1, 2, 2);
     ctx.fillStyle = '#f3f8f7';
@@ -275,11 +307,7 @@ function startGlobeSnow(canvas) {
 
     for (const f of flakes) {
       if (f.rest) {
-        if (energy > 0.3 && Math.random() < energy * dt * 5) {
-          f.rest = false;
-          f.vx = (Math.random() - 0.5) * energy * 1.6;
-          f.vy = -(0.4 + Math.random()) * energy;
-        } else if (f.drifter && energy < 0.1) {
+        if (f.drifter && energy < 0.1) {
           f.wait -= dt;
           if (f.wait <= 0) {
             f.x = (Math.random() * 2 - 1) * 0.8;
@@ -292,32 +320,37 @@ function startGlobeSnow(canvas) {
         continue;
       }
 
-      const ax = -f.y * energy * 5 + (Math.random() - 0.5) * energy * 10 + Math.sin(now / 1300 + f.phase) * 0.06;
-      const ay = f.x * energy * 5 + (Math.random() - 0.5) * energy * 10 + 0.5;
+      // Shaken water pushes every flake its own way, so they cross the whole glass instead of
+      // running round its rim. As the water calms down, they sink.
+      const px = Math.sin(f.y * 5.1 + t * 1.7 + f.phase) + Math.sin((f.x + f.y) * 3.3 - t * 1.1 + f.phase * 2);
+      const py = Math.cos(f.x * 4.7 - t * 1.3 + f.phase) + Math.sin((f.x - f.y) * 3.7 + t * 0.9 + f.phase * 3);
+      const ax = px * stir * 1.6 + Math.sin(now / 1300 + f.phase) * 0.06;
+      const ay = py * stir * 1.6 + 0.5 * (1 - stir * 0.7);
       const drag = Math.exp(-dt * 1.9);
       f.vx = (f.vx + ax * dt) * drag;
       f.vy = (f.vy + ay * dt) * drag;
       f.x += f.vx * dt;
       f.y += f.vy * dt;
 
+      // The glass throws a flake back into the middle.
       const distance = Math.hypot(f.x, f.y);
-      if (distance > 0.95) {
+      if (distance > WALL) {
         const nx = f.x / distance;
         const ny = f.y / distance;
         const outward = f.vx * nx + f.vy * ny;
-        f.x = nx * 0.95;
-        f.y = ny * 0.95;
+        f.x = nx * WALL;
+        f.y = ny * WALL;
         if (outward > 0) {
-          f.vx -= outward * nx * 1.3;
-          f.vy -= outward * ny * 1.3;
+          f.vx -= outward * nx * 1.6;
+          f.vy -= outward * ny * 1.6;
         }
       }
 
       const floor = ground(f.x);
       if (f.y >= floor) {
         f.y = floor;
-        if (energy < 0.5) f.rest = true;
-        else if (f.vy > 0) f.vy *= -0.3;
+        if (stir < 0.35) f.rest = true;
+        else f.vy = -Math.abs(f.vy) * 0.4 - Math.random() * stir * 0.6;
         continue;
       }
 
@@ -333,6 +366,7 @@ function startGlobeSnow(canvas) {
   return {
     whirl(amount = 1) {
       energy = Math.min(1.3, energy + amount);
+      for (const f of flakes) if (Math.random() < amount) launch(f, Math.min(1, amount));
     },
     stop() {
       cancelAnimationFrame(raf);
@@ -497,10 +531,13 @@ function show(target) {
 
 function renderIntro() {
   const paragraphs = [
-    `es war einmal ein Junge, der war ${weeksOld()} Wochen alt und hatte noch nie etwas verschenkt. Das bin ich.`,
-    'Laufen kann ich nicht, sprechen auch nicht. Aber zuhören kann ich gut. Und Papa erzählt mir alles.',
-    'Was ich gehört habe, steckt jetzt in dieser Schneekugel. Sechs Kapitel, eins nach dem anderen. Verraten darf ich nichts, also musst du rätseln.',
+    `es war einmal ein Junge, der war ${weeksOld()} Wochen alt und hatte noch nie Danke gesagt. Das bin ich.`,
+    'Dabei hätte ich allen Grund. Du kommst, wenn ich rufe, auch mitten in der Nacht und auch zum dritten Mal. Du weißt, ob ich Hunger habe oder bloß schlechte Laune, obwohl ich für beides dasselbe Wort benutze.',
+    'Du trägst mich, wenn ich nicht liegen will, und du bleibst, wenn ich nicht schlafen kann. Bezahlt habe ich dafür bisher in Geschrei und vollen Windeln.',
+    'Ich finde, du machst das großartig. Du würdest das nie von dir sagen, also sage ich es.',
+    'Sprechen kann ich noch nicht, aber zuhören kann ich gut, und Papa erzählt mir alles. Was ich von ihm gehört habe, steckt jetzt in dieser Schneekugel. Sechs Kapitel, eins nach dem anderen. Verraten darf ich nichts, also musst du rätseln.',
   ];
+
 
   view.innerHTML = `
     <article class="letter glass">
@@ -741,6 +778,7 @@ function renderFind(root, { allFound, goTo }) {
     fctx.fillStyle = '#a9c0cd';
     fctx.fillRect(0, 0, size, size);
     if (FOG.complete && FOG.naturalWidth) fctx.drawImage(FOG, 0, 0, size, size);
+    cutToGlass(fctx);
     wiped.fill(0);
   }
   // If the photo arrives late, lay it over the plain fog as long as nothing is wiped yet.
@@ -1106,6 +1144,7 @@ function renderChapter2() {
     ctx.globalCompositeOperation = 'destination-out';
     for (const f of finds) if (found.includes(f.id)) hole(f.x, f.y, 3, 12, 0.8);
     if (light.lit > 0.01) hole(light.x, light.y, 7, 21 + (over ? 3 * Math.min(1, held / dwell) : 0), light.lit);
+    cutToGlass(ctx);
 
     raf = requestAnimationFrame(frame);
   }
