@@ -25,7 +25,6 @@ const defaults = () => ({
   ch4: { heading: 205, km: 12 },
   ch6: { digits: [0, 0] },
   card: null,
-  muted: false,
 });
 
 function loadState() {
@@ -476,182 +475,6 @@ function onTap(el, handler) {
 // as a hover, without a click. A touchstart listener makes every tap start a fresh observation.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-/* ---------- music: the music box in the globe ---------- */
-
-// "Leise rieselt der Schnee", as a music box would play it. No sound file: the notes are rendered
-// once in the browser and then looped.
-const TUNE = {
-  // Seconds per eighth note.
-  eighth: 0.42,
-  // One verse in 6/8, an octave above the sung tune: [note, length in eighths], null is a rest.
-  melody: [
-    ['B5', 2], ['B5', 1], ['A5', 1], ['B5', 1], ['A5', 1], ['G5', 5], [null, 1],
-    ['G5', 2], ['E5', 1], ['G5', 1], ['F#5', 1], ['E5', 1], ['D5', 5], [null, 1],
-    ['A5', 1], ['G#5', 1], ['A5', 1], ['C6', 1], ['B5', 1], ['A5', 1], ['G5', 5], [null, 1],
-    ['A5', 1.5], ['E5', 0.5], ['E5', 1], ['F#5', 1], ['E5', 1], ['F#5', 1], ['G5', 5], [null, 1],
-  ],
-  // The chord under each half bar, and the three tines that play it.
-  chords: ['G', 'D', 'G', 'G', 'C', 'C', 'G', 'G', 'D', 'D', 'G', 'G', 'Am', 'D', 'G', 'G'],
-  tines: { G: ['G3', 'B3', 'D4'], D: ['A3', 'C4', 'F#4'], C: ['G3', 'C4', 'E4'], Am: ['A3', 'C4', 'E4'] },
-  // Eighths of silence before the loop starts over.
-  rest: 6,
-  // How loud the box plays, 0 to 1.
-  level: 0.5,
-};
-
-const SEMITONES = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
-// "A4" is 440 Hz.
-const pitch = (name) => 440 * 2 ** ((SEMITONES[name.slice(0, -1)] - 9) / 12 + Number(name.slice(-1)) - 4);
-
-// Every note of the loop as [note, start in seconds, loudness], and how long the loop is.
-function tuneNotes() {
-  const { eighth, melody, chords, tines, rest } = TUNE;
-  const verse = melody.reduce((sum, [, length]) => sum + length, 0);
-  const notes = [];
-  for (const pass of [0, 1]) {
-    let at = pass * verse;
-    for (const [name, length] of melody) {
-      if (name) notes.push([name, at * eighth, 0.5]);
-      at += length;
-    }
-    // The first time round only the lowest tine of each chord, the second time the whole chord, broken.
-    chords.forEach((chord, i) => {
-      tines[chord].slice(0, pass ? 3 : 1).forEach((name, k) => {
-        notes.push([name, (pass * verse + i * 3 + k) * eighth, k ? 0.16 : 0.24]);
-      });
-    });
-  }
-  return { notes, seconds: (verse * 2 + rest) * eighth };
-}
-
-async function renderTune(ctx) {
-  const { notes, seconds } = tuneNotes();
-  const rate = 44100;
-  const tail = 4;
-  const lead = 0.05;
-  const offline = new OfflineAudioContext(1, Math.ceil((seconds + tail) * rate), rate);
-
-  // A little room around the box: one soft echo that feeds itself.
-  const bus = offline.createGain();
-  const echo = offline.createDelay(1);
-  const again = offline.createGain();
-  const wet = offline.createGain();
-  echo.delayTime.value = 0.31;
-  again.gain.value = 0.26;
-  wet.gain.value = 0.2;
-  bus.connect(offline.destination);
-  bus.connect(echo);
-  echo.connect(again);
-  again.connect(echo);
-  echo.connect(wet);
-  wet.connect(offline.destination);
-
-  // One tine of the comb: a sine, two overtones and a short metallic ping, each dying away.
-  // [times the pitch, loudness, how long it rings compared to the sine]
-  const partials = [
-    [1, 1, 1],
-    [2, 0.38, 0.45],
-    [3, 0.14, 0.25],
-    [5.4, 0.07, 0.08],
-  ];
-  for (const [name, start, level] of notes) {
-    const f = pitch(name);
-    const at = lead + start;
-    // Low tines ring longer than high ones.
-    const ring = 0.5 + 110 / f;
-    for (const [ratio, part, decay] of partials) {
-      const osc = offline.createOscillator();
-      const gain = offline.createGain();
-      osc.frequency.value = f * ratio;
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(level * part, at + 0.004);
-      gain.gain.setTargetAtTime(0, at + 0.004, ring * decay);
-      osc.connect(gain);
-      gain.connect(bus);
-      osc.start(at);
-      osc.stop(at + 0.004 + ring * decay * 7);
-    }
-  }
-
-  const rendered = (await offline.startRendering()).getChannelData(0);
-  const length = Math.round(seconds * rate);
-  // What still rings when the loop ends is laid over its beginning, so the loop has no seam.
-  for (let i = length; i < rendered.length; i++) rendered[i - length] += rendered[i];
-  let peak = 0;
-  for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(rendered[i]));
-  const buffer = ctx.createBuffer(1, length, rate);
-  const out = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) out[i] = (rendered[i] / peak) * 0.8;
-  return buffer;
-}
-
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-// Papa's half is used on a crowded market and stays quiet.
-const MUSIC_OK = Boolean(AudioCtx && window.OfflineAudioContext) && location.hash !== '#papa';
-const soundButton = document.getElementById('sound');
-let music = null;
-
-// Browsers play sound only after a tap, so the box starts with the first one, not with the page.
-function startMusic() {
-  if (music || !MUSIC_OK) return;
-  const ctx = new AudioCtx();
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  gain.connect(ctx.destination);
-  music = { ctx, gain };
-  // On an iPhone: play even while the phone is set to silent. The button in the corner is the mute.
-  if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  renderTune(ctx).then(
-    (buffer) => {
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(gain);
-      source.start();
-      tuneMusic();
-    },
-    () => {
-      // Without the tune there is nothing to mute.
-      soundButton.hidden = true;
-    },
-  );
-}
-
-// Sets the box to what it should be doing right now: playing, muted, or paused with the page.
-function tuneMusic() {
-  if (!music) return;
-  const { ctx, gain } = music;
-  if (document.visibilityState !== 'visible') {
-    ctx.suspend();
-    return;
-  }
-  ctx.resume();
-  gain.gain.cancelScheduledValues(ctx.currentTime);
-  gain.gain.setTargetAtTime(state.muted ? 0 : TUNE.level, ctx.currentTime, state.muted ? 0.06 : 0.5);
-}
-
-if (MUSIC_OK) {
-  soundButton.setAttribute('aria-pressed', String(Boolean(state.muted)));
-  // Any tap starts the box, or wakes it after the phone has put it to sleep.
-  document.addEventListener(
-    'click',
-    () => {
-      if (state.muted) return;
-      startMusic();
-      tuneMusic();
-    },
-    true,
-  );
-  soundButton.addEventListener('click', () => {
-    state.muted = !state.muted;
-    save();
-    soundButton.setAttribute('aria-pressed', String(state.muted));
-    if (!state.muted) startMusic();
-    tuneMusic();
-  });
-  document.addEventListener('visibilitychange', tuneMusic);
-}
-
 /* ---------- navigation ---------- */
 
 const GLOBE_ICON =
@@ -681,7 +504,7 @@ function renderTabs() {
   }
 }
 
-// Without a title the bar gives up its room, and the sound button floats in the corner instead.
+// Without a title the bar gives up its room.
 function setBarTitle(text) {
   barTitle.textContent = text;
   barTitle.parentElement.classList.toggle('is-bare', !text);
@@ -697,8 +520,6 @@ function show(target) {
   save();
   view.scrollTop = 0;
   setBarTitle(typeof target === 'number' ? `Kapitel ${target}` : '');
-  // The letter scrolls under the corner where the button would float.
-  soundButton.hidden = !MUSIC_OK || target === 'intro';
 
   if (target === 'intro') renderIntro();
   else if (target === 'globe') renderGlobe();
@@ -720,7 +541,8 @@ function renderIntro() {
     'Dabei hätte ich allen Grund. Du kommst, wenn ich rufe, auch mitten in der Nacht und auch zum dritten Mal. Du weißt, ob ich Hunger habe oder bloß schlechte Laune, obwohl ich für beides dasselbe Wort benutze.',
     'Du trägst mich, wenn ich nicht liegen will, und du bleibst, wenn ich nicht schlafen kann. Bezahlt habe ich dafür bisher in Geschrei und vollen Windeln.',
     'Ich finde, du machst das großartig. Du würdest das nie von dir sagen, also sage ich es.',
-    'Sprechen kann ich noch nicht, aber zuhören kann ich gut, und Papa erzählt mir alles. Was ich von ihm gehört habe, steckt jetzt in dieser Schneekugel. Sechs Kapitel, eins nach dem anderen. Verraten darf ich nichts, also musst du rätseln.',
+    'Danke sagen kann ich noch nicht. Also gebe ich dir, was ich habe: Zeit zu dritt, in der du an nichts denken musst. Und weil ich mich später an nichts davon erinnern werde, hebt die Schneekugel es für mich auf.',
+    'Zuhören kann ich dafür gut, und Papa erzählt mir alles. Was ich von ihm gehört habe, steckt schon drin. Sechs Kapitel, eins nach dem anderen. Verraten darf ich nichts, also musst du rätseln.',
   ];
 
 
@@ -796,6 +618,12 @@ function pieceHtml(piece, fresh) {
   return '';
 }
 
+// What the globe says once all six things stand in the snow.
+const FINALE = [
+  ['Sechs Dinge stehn jetzt hier im Schnee.', 'Ich heb sie auf, damit ich seh,'],
+  ['auch wenn ich groß bin, irgendwann:', 'So fing mein erstes Danke an.'],
+];
+
 function renderGlobe() {
   const fresh = freshChapter;
   freshChapter = null;
@@ -810,10 +638,12 @@ function renderGlobe() {
   const note =
     freshReveal && freshReveal.reveal.note
     ? verseHtml([freshReveal.reveal.note])
-    : found.length
-      ? '<p>Schüttel sie ruhig. Sie hält das aus.</p>'
-      : `${verseHtml([['Noch ist die Kugel weiß und leer.', 'Mit jedem Rätsel wird es mehr.']])}
-         <p class="globe-note__hint is-late" id="shakeHint">Tipp sie an.</p>`;
+    : found.length === CHAPTER_COUNT
+      ? verseHtml(FINALE)
+      : found.length
+        ? '<p>Schüttel sie ruhig. Sie hält das aus.</p>'
+        : `${verseHtml([['Noch ist die Kugel weiß und leer.', 'Mit jedem Rätsel wird es mehr.']])}
+           <p class="globe-note__hint is-late" id="shakeHint">Tipp sie an.</p>`;
 
   let next = 1;
   while (state.solved[next]) next++;
