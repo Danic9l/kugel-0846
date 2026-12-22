@@ -1203,7 +1203,7 @@ input[type='range']::-moz-range-thumb {
   cursor: pointer;
 }
 
-/* the card */
+/* answer fields */
 
 .field {
   display: block;

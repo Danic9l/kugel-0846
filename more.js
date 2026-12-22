@@ -1,6 +1,6 @@
 'use strict';
 
-// Chapters 3 to 6, Papa's half of chapter 5 and the card for the very end.
+// Chapters 3 to 6 and Papa's half of chapter 5.
 // Loaded after app.js and shares its helpers; app.js boots the page once both are in.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1081,45 +1081,6 @@ function renderChapter6() {
     if (stopShake) stopShake();
     document.removeEventListener('visibilitychange', onVisible);
   };
-}
-
-/* ---------- the card for afterwards ---------- */
-
-function renderCard() {
-  const card = state.card ? unseal('card', state.card) : null;
-  if (card) {
-    view.innerHTML = `
-      <article class="letter glass">
-        ${card.lines.map((line, i) => `<p style="--i:${i}">${esc(line)}</p>`).join('')}
-        <p class="sign" style="--i:${card.lines.length}">${esc(card.sign)}</p>
-      </article>
-      <button class="link" type="button" id="back">Zur Schneekugel</button>`;
-    document.getElementById('back').addEventListener('click', () => show('globe'));
-    return;
-  }
-
-  view.innerHTML = `
-    <h1 class="title">Eine Karte für dich</h1>
-    <p class="body">Papa und ich haben noch eine Karte in die Kugel gelegt. Den Code dafür hat Papa.</p>
-    <form id="cardForm">
-      <input class="field" id="code" inputmode="numeric" autocomplete="off" aria-label="Code" placeholder="Code">
-      <p class="status status--short" id="status" role="status"></p>
-      <button class="btn" type="submit">Karte öffnen</button>
-    </form>
-    <button class="link" type="button" id="back">Zur Schneekugel</button>`;
-
-  document.getElementById('back').addEventListener('click', () => show('globe'));
-  document.getElementById('cardForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    // The code is four digits; a colon or a missing leading zero is forgiven.
-    const code = document.getElementById('code').value.replace(/\D/g, '').padStart(4, '0');
-    if (unseal('card', code)) {
-      state.card = code;
-      show('card');
-      return;
-    }
-    document.getElementById('status').textContent = 'Der Code passt nicht.';
-  });
 }
 
 Object.assign(CHAPTERS, { 3: renderChapter3, 4: renderChapter4, 5: renderChapter5, 6: renderChapter6 });

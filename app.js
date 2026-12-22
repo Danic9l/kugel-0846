@@ -24,7 +24,6 @@ const defaults = () => ({
   ch3: { open: false, out: 0, nights: 0 },
   ch4: { heading: 205, km: 12 },
   ch6: { digits: [0, 0] },
-  card: null,
 });
 
 function loadState() {
@@ -523,7 +522,6 @@ function show(target) {
 
   if (target === 'intro') renderIntro();
   else if (target === 'globe') renderGlobe();
-  else if (target === 'card') renderCard();
   else if (state.solved[target]) renderSolved(target);
   else if (!isLive(target)) renderSnowedIn();
   else if (target > 1 && !state.solved[target - 1] && !preview) {
@@ -649,7 +647,7 @@ function renderGlobe() {
   while (state.solved[next]) next++;
   const action =
     next > CHAPTER_COUNT
-      ? '<button class="link" type="button" id="toCard">Papa und ich haben noch eine Karte</button>'
+      ? ''
       : isLive(next)
         ? `<button class="btn" type="button" id="open">${ORDINALS[next - 1]} Kapitel aufschlagen</button>`
         : '<p class="globe-note__hint">Das nächste Kapitel liegt noch unter dem Schnee.</p>';
@@ -687,8 +685,6 @@ function renderGlobe() {
 
   const open = document.getElementById('open');
   if (open) open.addEventListener('click', () => show(next));
-  const toCard = document.getElementById('toCard');
-  if (toCard) toCard.addEventListener('click', () => show('card'));
   document.getElementById('letter').addEventListener('click', () => show('intro'));
 
   cleanup = () => {
@@ -1249,5 +1245,9 @@ const CHAPTERS = { 1: renderChapter1, 2: renderChapter2 };
 document.addEventListener('DOMContentLoaded', () => {
   startSnow();
   if (location.hash === '#papa' && typeof renderPapa === 'function') renderPapa();
-  else show(state.introSeen ? state.view : 'intro');
+  else {
+    // A state saved by an older version may still point at the card view, which is gone.
+    if (state.view === 'card') state.view = 'globe';
+    show(state.introSeen ? state.view : 'intro');
+  }
 });
